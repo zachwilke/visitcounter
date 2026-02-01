@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visitor Counter</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      padding: 40px 60px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      max-width: 500px;
+      width: 100%;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 2rem;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 0.9rem;
+    }
+
+    .counter-display {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-size: 4rem;
+      font-weight: bold;
+      padding: 30px;
+      border-radius: 15px;
+      margin: 20px 0;
+      min-width: 200px;
+      display: inline-block;
+      transition: transform 0.3s ease;
+    }
+
+    .counter-display:hover {
+      transform: scale(1.05);
+    }
+
+    .counter-display.loading {
+      opacity: 0.7;
+    }
+
+    .message {
+      font-size: 1.2rem;
+      color: #555;
+      margin: 20px 0;
+      min-height: 30px;
+    }
+
+    .stats {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+      font-size: 0.85rem;
+      color: #888;
+    }
+
+    .stats p {
+      margin: 5px 0;
+    }
+
+    .error {
+      color: #e74c3c;
+      background: #ffeaea;
+      padding: 10px 20px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+
+    .badge-section {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+
+    .badge-section h3 {
+      color: #333;
+      font-size: 1rem;
+      margin-bottom: 15px;
+    }
+
+    .badge-preview {
+      margin: 10px 0;
+    }
+
+    .badge-code {
+      background: #f5f5f5;
+      padding: 10px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      word-break: break-all;
+      text-align: left;
+      margin-top: 10px;
+    }
+
+    footer {
+      margin-top: 20px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Welcome!</h1>
+    <p class="subtitle">You are visiting this page</p>
+
+    <div class="counter-display loading" id="counter">...</div>
+
+    <p class="message" id="message"></p>
+
+    <div class="stats" id="stats">
+      <p>Loading statistics...</p>
+    </div>
+
+    <div class="badge-section">
+      <h3>Embed this counter</h3>
+      <div class="badge-preview">
+        <img src="/api/badge" alt="Visitor counter badge" id="badge">
+      </div>
+      <div class="badge-code" id="badge-code">
+        &lt;img src="<span id="badge-url"></span>/api/badge" alt="Visitors"&gt;
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Persistent visitor counter • Data stored in SQLite
+  </footer>
+
+  <script>
+    const counterEl = document.getElementById('counter');
+    const messageEl = document.getElementById('message');
+    const statsEl = document.getElementById('stats');
+    const badgeUrlEl = document.getElementById('badge-url');
+
+    // Set the badge URL
+    badgeUrlEl.textContent = window.location.origin;
+
+    // Record visit and update counter
+    async function recordVisit() {
+      try {
+        const response = await fetch('/api/visit');
+        if (!response.ok) throw new Error('Failed to record visit');
+
+        const data = await response.json();
+
+        counterEl.textContent = data.count.toLocaleString();
+        counterEl.classList.remove('loading');
+        messageEl.textContent = data.message;
+
+        // Refresh badge
+        document.getElementById('badge').src = '/api/badge?' + Date.now();
+
+      } catch (error) {
+        counterEl.textContent = '?';
+        counterEl.classList.remove('loading');
+        messageEl.innerHTML = '<span class="error">Failed to load counter</span>';
+        console.error('Error:', error);
+      }
+    }
+
+    // Load statistics
+    async function loadStats() {
+      try {
+        const response = await fetch('/api/stats');
+        if (!response.ok) throw new Error('Failed to load stats');
+
+        const data = await response.json();
+
+        const createdDate = new Date(data.createdAt).toLocaleDateString();
+        const lastVisit = new Date(data.lastVisit).toLocaleString();
+
+        statsEl.innerHTML = `
+          <p>Counter started: ${createdDate}</p>
+          <p>Last visit: ${lastVisit}</p>
+        `;
+
+      } catch (error) {
+        statsEl.innerHTML = '<p>Statistics unavailable</p>';
+        console.error('Error loading stats:', error);
+      }
+    }
+
+    // Initialize
+    recordVisit();
+    loadStats();
+  </script>
+</body>
+</html>
